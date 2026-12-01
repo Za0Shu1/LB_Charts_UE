@@ -4,6 +4,7 @@
 #include "LBLineChart.generated.h"
 
 class SLBLineChart;
+class UUserWidget;
 
 UENUM(BlueprintType)
 enum class ELBLineInterpolation : uint8
@@ -92,6 +93,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chart")
 	FLBLineChartStyle ChartStyle;
 
+	/** 使用实现 LB Chart Tooltip 接口的 Widget Blueprint。留空时使用内置提示。 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chart",
+		meta = (MustImplement = "/Script/LBCharts.LBChartTooltip"))
+	TSubclassOf<UUserWidget> TooltipWidgetClass;
+
 	UFUNCTION(BlueprintCallable, Category = "LB Charts")
 	void SetChartData(const TArray<FLBLineChartPoint>& InData);
 
@@ -100,6 +106,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "LB Charts")
 	void SetChartStyle(const FLBLineChartStyle& InStyle);
+
+	UFUNCTION(BlueprintCallable, Category = "LB Charts")
+	void SetTooltipWidgetClass(TSubclassOf<UUserWidget> InClass);
 
 	virtual void SynchronizeProperties() override;
 	virtual void ReleaseSlateResources(bool bReleaseChildren) override;

@@ -4,7 +4,7 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 
 ## 在 UMG 里查看折线图
 
-在内容浏览器打开 `Content/Charts`，双击预览资产，在 **Designer** 的 **Hierarchy** 里选中根组件 `LineChart`。在 **Details → Chart** 修改 **Interpolation**，可在 **Linear** 和 **Smooth** 之间切换，同一组数据会按选定模式重绘。
+在内容浏览器开启 **Show Plugin Content** 后打开插件的 `/LBCharts/LineChart` 目录，双击示例资产，在 **Designer** 的 **Hierarchy** 里选中根组件 `LineChart`。在 **Details → Chart** 修改 **Interpolation**，可在 **Linear** 和 **Smooth** 之间切换，同一组数据会按选定模式重绘。
 
 | Widget Blueprint | 默认模式 | 周一至周日的数据 |
 | --- | --- | --- |
@@ -23,11 +23,24 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 | **Chart Style** | 设置背景、线色、线宽、数据点开关及大小、坐标轴和标签颜色、字号、网格开关及颜色。背景 Alpha 设为 0 可透出父级背景 |
 | **Chart Style → Show Area Fill** | 勾选后填充线条和零值基线之间的区域，可与两种插值方式搭配。默认关闭 |
 | **Chart Style → Area Fill Color** | 设置填充颜色，Alpha 控制透明度 |
-| **Chart Style → Enable Hover** | 鼠标在绘图区内时显示最近类目的参考线、高亮点、标签和数值。默认开启 |
+| **Chart Style → Enable Hover** | 鼠标在绘图区内或靠近左右边缘时，显示最近类目的参考线、高亮点、标签和实际数值。默认开启 |
+| **Tooltip Widget Class** | 可选，使用实现 `LB Chart Tooltip` 接口的 Widget Blueprint。留空时使用内置提示 |
 
 运行时，在 Graph 中用 `LineChart` 的组件引用调用 `Set Chart Data`、`Set Interpolation` 或 `Set Chart Style`。切换面积填充时，可用 `Set Members in LB Line Chart Style` 更新现有样式里的 `Show Area Fill` 和 `Area Fill Color`，再传给 `Set Chart Style`。`Set Chart Data` 接收 `LB Line Chart Point` 数组，可以用 `Make LB Line Chart Point` 组装每个点。
 
-在 PIE 或游戏里预览悬停时，确保图表的 **Visibility** 为 **Visible**，鼠标可与 UMG 交互。悬停按 X 轴选取最近类目，遇到缺失值、移出绘图区或离开控件时隐藏提示。即使普通数据点已关闭，悬停的数据点也会高亮。
+在 PIE 或游戏里预览悬停时，图表的 **Visibility** 应为 **Visible**，鼠标需能与 UMG 交互。示例工程默认不捕获鼠标。在会捕获鼠标的游戏中，需要在进入图表界面时切换到合适的 UI 输入模式。
+
+悬停按 X 轴选取最近类目。绘图区左右各延伸 12 个 Slate 单位的命中范围，因此指针略偏出纵轴时仍可选中首点。纵向移出绘图区、遇到缺失值或离开控件时，提示会隐藏。即使普通数据点已关闭，悬停的数据点也会高亮。
+
+## 自定义悬停提示
+
+1. 创建一个 Widget Blueprint，如 `WBP_ChartTooltip`。用 Border、Size Box 或其他能计算期望尺寸的根组件布局提示内容。
+2. 在 **Class Settings → Implemented Interfaces** 添加 **LB Chart Tooltip**。在 Graph 中添加 **Event Update Chart Tooltip**，用 **Break LB Chart Hover Data** 读取 **Index**（从 0 开始）、**Label** 和 **Value**（原始浮点数），再更新自己的 Text Block。
+3. 回到图表的 Widget Blueprint，在 Designer 选中 **LB Line Chart**，将 **Details → Chart → Tooltip Widget Class** 设为 `WBP_ChartTooltip`。保持 **Enable Hover** 开启，在 PIE 中移动鼠标查看效果。运行时也可以通过 **Set Tooltip Widget Class** 更换样式，传空会切回内置提示。
+
+提示初次显示、切换数据点，或该点的数据发生变化时，图表会调用接口。鼠标在同一类目内移动时，图表只移动提示。自定义组件由图表挂到视口，沿用内置提示的边缘避让和隐藏逻辑，且不会拦截鼠标事件。
+
+插件内可参考 `/LBCharts/ToolTip/WBP_ChartTooltip`。打开示例工程的 `/Game/NewMap` 运行，即可查看 `/LBCharts/WBP_Preview` 使用该提示的效果。绘制、命中与提示生命周期见[图表技术说明](TECHNICAL.md)。
 
 ## 公共坐标轴
 
@@ -45,7 +58,7 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 - `Linear` 模式把数据映射为 Slate 局部坐标后，通过抗锯齿的 `MakeLines` 逐点连接。
 - `Smooth` 模式对连续数据做分段三次 Hermite 插值。相邻斜率同号时用调和平均值作为切线，斜率变号或相邻点等高时将切线设为零，使曲线经过原始点并保持在该段两端的数值范围内。对曲线分段采样后仍用 `MakeLines` 提交。仅有两个连续有效点时画直线。
 - 面积填充复用线条的绘制路径，将每个采样点投影到零值基线，再用 `MakeCustomVerts` 把相邻点和投影之间的区域画成三角网格。路径穿过零值时在交点拆分网格，正值填在基线上方，负值填在下方。缺失数据处留空，网格线和折线绘制在填充之上。
-- 悬停通过 Slate 的 `OnMouseMove` 和 `OnMouseLeave` 更新指针位置。绘制时以控件几何把屏幕坐标转为局部坐标，用公共分类轴查找最近的类目。提示框靠近指针，接近控件边缘时翻转并限制在控件内。
+- 悬停在 Slate 鼠标事件中用桌面坐标下的控件几何进行命中，并与绘制共用绘图区布局。参考线和数据点由图表绘制，提示框挂到游戏视口浮层，可超出图表和父容器的裁切范围。靠近视口边缘时，提示框会换侧并限制在视口内。
 - 空数据仅绘制背景。单点居中放在 X 轴，开启数据点时可见。非有限数值保留类别位置并断开曲线。样式、数据和插值方式的更新均通过 Slate 的 Paint 失效机制重绘。
 
 ## 其他图表的实现设计

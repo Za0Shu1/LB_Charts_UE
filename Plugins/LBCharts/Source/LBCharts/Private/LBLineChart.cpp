@@ -45,6 +45,18 @@ void ULBLineChart::SetChartStyle(const FLBLineChartStyle& InStyle)
 	}
 }
 
+void ULBLineChart::SetTooltipWidgetClass(TSubclassOf<UUserWidget> InClass)
+{
+	if (TooltipWidgetClass != InClass)
+	{
+		TooltipWidgetClass = InClass;
+		if (SlateChart)
+		{
+			SlateChart->RefreshHover();
+		}
+	}
+}
+
 void ULBLineChart::SynchronizeProperties()
 {
 	Super::SynchronizeProperties();
@@ -59,12 +71,15 @@ void ULBLineChart::SynchronizeProperties()
 void ULBLineChart::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
-	SlateChart.Reset();
+	if (const TSharedPtr<SLBLineChart> ReleasingChart = MoveTemp(SlateChart))
+	{
+		ReleasingChart->ClearHover();
+	}
 }
 
 TSharedRef<SWidget> ULBLineChart::RebuildWidget()
 {
-	SlateChart = SNew(SLBLineChart);
+	SlateChart = SNew(SLBLineChart).Owner(TWeakObjectPtr<ULBLineChart>(this));
 	return SlateChart.ToSharedRef();
 }
 
