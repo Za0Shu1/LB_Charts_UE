@@ -8,6 +8,6 @@ public class LBCharts : ModuleRules
 	{
 		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "UMG" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Engine", "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new[] { "Engine", "InputCore", "Slate", "SlateCore" });
 	}
 }

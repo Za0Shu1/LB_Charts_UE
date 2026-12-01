@@ -1,6 +1,6 @@
 # LB Charts 图表实现与使用
 
-LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调用，图表内容由 Slate 绘制。当前组件支持分类 X 轴、数值 Y 轴的单系列折线及面积图。
+LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调用，图表内容由 Slate 绘制。折线类组件位于 UMG Palette 的 **LB Charts - Line Charts**，支持单系列折线和面积图，以及多系列堆叠折线、堆叠面积和渐变堆叠面积图。
 
 ## 在 UMG 里查看折线图
 
@@ -14,7 +14,7 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 
 示例数据来自 Apache ECharts。[基础折线图](https://echarts.apache.org/examples/zh/editor.html?c=line-simple) · [基础平滑折线图](https://echarts.apache.org/examples/zh/editor.html?c=line-smooth) · [基础面积图](https://echarts.apache.org/examples/zh/editor.html?c=area-basic)
 
-在自己的 Widget Blueprint 中，从 **Palette → LB Charts** 拖入 **LB Line Chart**，按需要设置父容器的布局。组件的期望尺寸为 640 × 360 Slate 单位，实际绘制区域随父容器分配的尺寸调整。
+在自己的 Widget Blueprint 中，从 **Palette → LB Charts - Line Charts** 拖入 **LB Line Chart**，按需要设置父容器的布局。组件的期望尺寸为 640 × 360 Slate 单位，实际绘制区域随父容器分配的尺寸调整。
 
 | Details 属性 | 用途 |
 | --- | --- |
@@ -40,7 +40,30 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 
 提示初次显示、切换数据点，或该点的数据发生变化时，图表会调用接口。鼠标在同一类目内移动时，图表只移动提示。自定义组件由图表挂到视口，沿用内置提示的边缘避让和隐藏逻辑，且不会拦截鼠标事件。
 
-插件内可参考 `/LBCharts/ToolTip/WBP_ChartTooltip`。打开示例工程的 `/Game/NewMap` 运行，即可查看 `/LBCharts/WBP_Preview` 使用该提示的效果。绘制、命中与提示生命周期见[图表技术说明](TECHNICAL.md)。
+插件内可参考 `/LBCharts/LineChart/WBP_ChartTooltip`。打开示例工程的 `/Game/NewMap` 运行，即可查看 `/LBCharts/WBP_Preview` 使用该提示的效果。绘制、命中与提示生命周期见[图表技术说明](TECHNICAL.md)。
+
+## 在 UMG 里配置多系列堆叠图
+
+在 **Palette → LB Charts - Line Charts** 拖入 **LB Multi-Series Line Chart**，即可看到周一至周日的三组默认数据。可在 **Categories** 和 **Series** 替换共享类目、系列名称、色彩和按类目下标对齐的 **Values**。运行时可调用 **Set Chart Data** 一次更新类目和系列。系列数组决定堆叠与图例的顺序。每个值的 **Has Value** 可单独关闭，数值为零且开启该选项时仍然是有效值。
+
+| Chart Style 属性 | 用途 |
+| --- | --- |
+| **Stack Series** | 开启后按系列顺序逐层累计。例如同一类目的 A 为 120、B 为 220，B 的线画在 340，B 的面积填在 120 到 340。关闭后各条线按原始值绘制，面积从零填起。Tooltip 始终显示原始值 |
+| **Show Line / Line Thickness** | 同时控制所有系列的描边和线宽 |
+| **Show Markers** | 同时显示或隐藏各系列的普通数据标记。悬停高亮点独立显示 |
+| **Fill** | 在整张图上启用 **Solid** 纯色或 **Vertical Gradient** 上下渐变。默认 **None**。每层颜色取自该系列的 **Fill Color**，渐变底色取自 **Gradient Bottom Color** |
+| **Show Legend** | 显示或隐藏整组图例 |
+| **Enable Legend Toggle** | 控制图例能否点击，默认开启。在 PIE 或游戏中点击图例可隐藏或恢复对应系列。隐藏项变淡，图表按可见系列重新计算堆叠和量程 |
+
+在内容浏览器中开启 **Show Plugin Content**，到 `/LBCharts/LineChart/Stacked` 打开以下预设。三个资产的根组件均为 **LB Multi-Series Line Chart**，可以查看或直接复用其 Details 配置。需要运行时查看时，将相应 Widget Blueprint 加入自己的 UMG，或在关卡蓝图中用 **Create Widget → Add to Viewport** 显示它。
+
+| 预设 | 配置 |
+| --- | --- |
+| `WBP_LBStackedLineChart` | 开启堆叠和描边，`Fill = None` |
+| `WBP_LBStackedAreaChart` | 开启堆叠和描边，`Fill = Solid` |
+| `WBP_LBGradientStackedAreaChart` | 开启堆叠与平滑插值，`Fill = Vertical Gradient`，各系列设置 `Fill Color` 和 `Gradient Bottom Color`，关闭描边和普通标记 |
+
+多系列图默认按最近类目显示各系列的名称、色块和原始值。要换成自己的提示，给 Widget Blueprint 添加 **LB Multi Series Line Tooltip** 接口，实现 **Update Multi Series Line Tooltip**，再将它选入图表的 **Tooltip Widget Class**。接口返回类目和 `Series Values`，每项有系列索引、名称、颜色和原始值。可参考 `/LBCharts/LineChart/Stacked/WBP_StackedChartTooltip`。设为空会恢复内置提示。
 
 ## 公共坐标轴
 
@@ -54,7 +77,7 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 ## 折线图的实现
 
 - [ULBLineChart](Source/LBCharts/Public/LBLineChart.h) 是放在 UMG Palette 里的原生 `UWidget`。它在 `RebuildWidget` 中创建 Slate 控件，在 `SynchronizeProperties` 中同步 Designer 配置。蓝图 setter 会更新 Slate 并触发重绘。
-- [SLBLineChart](Source/LBCharts/Private/SLBLineChart.cpp) 在 `OnPaint` 中用 `MakeBox` 绘制背景和圆形数据点，用 `MakeText` 绘制刻度标签。它将零和所有有限数值纳入 Y 轴范围，根据绘图区高度给公共数值轴传入期望刻度数。X 轴按类别等距排布，空间不足时跳过会重叠的标签。
+- [SLBLineChart](Source/LBCharts/Private/LineChart/SLBLineChart.cpp) 在 `OnPaint` 中用 `MakeBox` 绘制背景和圆形数据点，用 `MakeText` 绘制刻度标签。它将零和所有有限数值纳入 Y 轴范围，根据绘图区高度给公共数值轴传入期望刻度数。X 轴按类别等距排布，空间不足时跳过会重叠的标签。
 - `Linear` 模式把数据映射为 Slate 局部坐标后，通过抗锯齿的 `MakeLines` 逐点连接。
 - `Smooth` 模式对连续数据做分段三次 Hermite 插值。相邻斜率同号时用调和平均值作为切线，斜率变号或相邻点等高时将切线设为零，使曲线经过原始点并保持在该段两端的数值范围内。对曲线分段采样后仍用 `MakeLines` 提交。仅有两个连续有效点时画直线。
 - 面积填充复用线条的绘制路径，将每个采样点投影到零值基线，再用 `MakeCustomVerts` 把相邻点和投影之间的区域画成三角网格。路径穿过零值时在交点拆分网格，正值填在基线上方，负值填在下方。缺失数据处留空，网格线和折线绘制在填充之上。

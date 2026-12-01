@@ -1,6 +1,6 @@
 # LB Charts 技术说明
 
-LB Charts 是面向 Unreal Engine 5.4 的运行时插件。当前提供一个原生 UMG 组件 **LB Line Chart**，通过插值方式和面积填充选项实现普通折线、平滑折线和面积图。它使用同一套坐标轴、鼠标命中和提示逻辑。提示可以使用插件内置的 Slate 样式，也可以由单独的 Widget Blueprint 绘制。
+LB Charts 是面向 Unreal Engine 5.4 的运行时插件。**LB Line Chart** 提供普通折线、平滑折线和面积图。**LB Multi-Series Line Chart** 提供使用共享横轴的多系列图，可配置堆叠折线、堆叠面积和渐变堆叠面积。两者共用坐标轴、绘图区、路径采样、面积网格和 Tooltip 浮层。提示可以使用插件内置的 Slate 样式，也可以由单独的 Widget Blueprint 绘制。
 
 ## 模块与绘制流程
 
@@ -8,12 +8,27 @@ LB Charts 是面向 Unreal Engine 5.4 的运行时插件。当前提供一个原
 | --- | --- |
 | [`ULBLineChart`](Source/LBCharts/Public/LBLineChart.h) | 向 Designer 和蓝图公开数据、插值方式、样式和提示类。通过 `RebuildWidget` 创建 Slate 控件，并通过 `SynchronizeProperties` 和 Blueprint setter 同步配置 |
 | [`FCategoryAxis` 和 `FValueAxis`](Source/LBCharts/Public/LBChartAxis.h) | 计算分类位置、最近类目、数值刻度和屏幕映射，供绘制和交互复用 |
-| [`SLBLineChart`](Source/LBCharts/Private/SLBLineChart.cpp) | 计算绘图区，绘制图形与高亮，处理鼠标命中并管理提示浮层 |
+| [`SLBLineChart`](Source/LBCharts/Private/LineChart/SLBLineChart.cpp) | 计算绘图区，绘制图形与高亮，处理鼠标命中并管理提示浮层 |
 | [`ILBChartTooltip` 和 `FLBChartHoverData`](Source/LBCharts/Public/LBChartTooltip.h) | 定义可由蓝图实现的提示接口，以及选中数据点的索引、标签和原始数值 |
+| [`ULBMultiSeriesLineChart`](Source/LBCharts/Public/LineChart/LBMultiSeriesLineChart.h) | 提供共享类目、系列样式、堆叠开关和基础图例 |
+| [`FStackedLineData`](Source/LBCharts/Private/LineChart/LBStackedLineData.cpp) | 将系列原始值转换为共用样本上的上下边界，保留有效类目区间和累计量程 |
+| [`ILBMultiSeriesLineTooltip`](Source/LBCharts/Public/LineChart/LBMultiSeriesLineTooltip.h) | 向多系列提示蓝图传递一个类目下的有效系列及原始数值 |
+
+折线类实现放在 `Private/LineChart`，新折线组件的公开接口放在 `Public/LineChart`。`Private/Common` 放两种图表共同使用的轴、布局、路径和浮层。已有公开头文件保留原入口，避免调整项目已有的 C++ include 路径。
 
 每个数据点由 `FText Label` 和 `float Value` 组成。X 轴按数组顺序等距排布，单点居中。Y 轴把所有有限值和零纳入范围，再生成等距刻度。非有限值保留类目位置，并将连续的绘制路径断开。
 
 普通折线直接连接同一段内的有效点。平滑折线使用分段 Hermite 插值，曲线经过原始数据点，并限制在该段两端的数值范围内。面积模式复用折线路径或插值路径，把相邻采样点与零基线之间的区域拆成三角形；跨越零基线时在交点分段。
+
+## 多系列堆叠
+
+堆叠按系列数组顺序，在每个采样位置把当前系列原始贡献累加到下层累计值上。下层累计值是该层填充的下边界，叠加后是线条和填充的上边界。Y 轴以累计样本的最大值计算，Tooltip 仍读取原始值。平滑模式使用相同的 X 采样位置先独立插值各系列的贡献，再逐层累加，使下层上边界与相邻上层的下边界使用同一数值。关闭堆叠时各系列以零为基线。
+
+首版支持非负值。显式缺失、短数组中未提供的项、非有限值和负值视为缺失，零仍是有效数据。缺失处该系列的线和面积断开，其余系列继续绘制。平滑模式下，缺失段的累计贡献在有效端点与零之间过渡，让更高的有效系列连续。上下渐变按各系列可绘制填充的整体高度取色，并通过顶点颜色插值。
+
+多系列提示继续复用同一个视口浮层，数据接口返回类目与有值的系列列表。单系列的 `UpdateChartTooltip` 和多系列的 `UpdateMultiSeriesLineTooltip` 各自接收对应的数据结构。
+
+所有系列共用 `ChartStyle` 的描边开关、线宽、数据标记开关和填充方式。系列只设置名称、数值和颜色。图例的绘制和鼠标命中共用同一套布局。点击图例后，图表保留原始系列索引，并从派生边界、Y 轴量程和悬停数据中移除隐藏系列。即使全部隐藏，图例仍保留，可以重新打开任意系列。
 
 ## 鼠标命中与提示生命周期
 
@@ -40,9 +55,12 @@ Slate 的鼠标进入、移动和离开事件驱动悬停。命中时用事件�
 ## 示例工程与回归验证
 
 - 插件内容目录 `/LBCharts/LineChart` 包含普通折线、平滑折线和面积图的三个 Widget Blueprint。在内容浏览器开启 **Show Plugin Content** 即可找到。
-- `/LBCharts/ToolTip/WBP_ChartTooltip` 是自定义提示的蓝图示例。`/LBCharts/WBP_Preview` 引用了它，示例工程的 `/Game/NewMap` 在运行时把预览挂到视口。
+- `/LBCharts/LineChart/WBP_ChartTooltip` 是单系列提示的蓝图示例。`/LBCharts/WBP_Preview` 引用了它，示例工程的 `/Game/NewMap` 在运行时把预览挂到视口。
+- `/LBCharts/LineChart/Stacked/WBP_StackedChartTooltip` 是多系列提示的蓝图示例，可为堆叠图设置为 **Tooltip Widget Class**。
 - 示例工程不默认捕获或锁定鼠标。接入其他项目时，确认图表的 Visibility 为 **Visible**，并保证当前输入模式能将鼠标事件交给 UMG。
 
 检查提示时，可以先运行 `NewMap` 查看自定义提示，再将 **Tooltip Widget Class** 清空，对照内置提示。依次移动到纵轴附近、首尾点和绘图区外；用缺失值、视口边缘和开启裁切的父容器覆盖额外场景。移动和切换样式时检查标签与数值是否匹配，提示是否能收起，位置是否仍在视口内。
 
 本版通过 UE 5.4.4 的编辑器目标构建和 `CompileAllBlueprints` 检查。独立游戏的自动验证覆盖了首尾数据回调、同类目内移动、悬停时更新数据、运行时切换提示类和视口边缘定位。三种图表的完整 PIE 交互回归见[待办事项](../../TODO.md)。
+
+多系列的 `LBCharts.LineChart.StackedData` 自动化测试覆盖边界共用、缺失段、零值和取消堆叠。三个新预设和三个单系列示例在 PIE 与独立游戏中验证了首尾类目和自定义提示，独立游戏截图同时检查了面积接缝、渐变和默认提示换侧。

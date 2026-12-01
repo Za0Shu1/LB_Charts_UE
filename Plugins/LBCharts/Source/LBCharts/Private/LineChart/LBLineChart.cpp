@@ -1,5 +1,6 @@
 #include "LBLineChart.h"
 
+#include "Blueprint/UserWidget.h"
 #include "SLBLineChart.h"
 
 #define LOCTEXT_NAMESPACE "LBLineChart"
@@ -86,7 +87,7 @@ TSharedRef<SWidget> ULBLineChart::RebuildWidget()
 #if WITH_EDITOR
 const FText ULBLineChart::GetPaletteCategory()
 {
-	return LOCTEXT("PaletteCategory", "LB Charts");
+	return LOCTEXT("PaletteCategory", "LB Charts - Line Charts");
 }
 #endif
 

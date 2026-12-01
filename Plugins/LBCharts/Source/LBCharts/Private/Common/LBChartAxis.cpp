@@ -9,6 +9,11 @@ FValueAxis::FValueAxis(double InStep, int64 InFirstTick, int64 InLastTick)
 
 FValueAxis FValueAxis::Build(float DataMin, float DataMax, int32 DesiredIntervals)
 {
+	return BuildForRange(DataMin, DataMax, DesiredIntervals);
+}
+
+FValueAxis FValueAxis::BuildForRange(double DataMin, double DataMax, int32 DesiredIntervals)
+{
 	if (!FMath::IsFinite(DataMin) || !FMath::IsFinite(DataMax) || (DataMin == 0.0f && DataMax == 0.0f))
 	{
 		return FValueAxis(0.2, 0, 5);

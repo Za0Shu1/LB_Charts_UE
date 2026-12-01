@@ -1,10 +1,9 @@
 #pragma once
 
 #include "LBLineChart.h"
+#include "LBChartTooltip.h"
+#include "../Common/LBTooltipOverlay.h"
 #include "Widgets/SLeafWidget.h"
-
-class SLBChartTooltip;
-class UGameViewportClient;
 
 class SLBLineChart : public SLeafWidget
 {
@@ -13,7 +12,6 @@ public:
 		SLATE_ARGUMENT(TWeakObjectPtr<ULBLineChart>, Owner)
 	SLATE_END_ARGS()
 
-	virtual ~SLBLineChart() override;
 	void Construct(const FArguments& InArgs);
 	void SetData(const TArray<FLBLineChartPoint>& InData);
 	void SetInterpolation(ELBLineInterpolation InInterpolation);
@@ -32,7 +30,6 @@ public:
 private:
 	void UpdateHover(const FGeometry& DesktopGeometry, FVector2D ScreenPosition, bool bRefreshContent = false);
 	void SetHoveredIndex(int32 Index);
-	void RemoveTooltip();
 
 	TArray<FLBLineChartPoint> Data;
 	ELBLineInterpolation Interpolation = ELBLineInterpolation::Linear;
@@ -42,6 +39,6 @@ private:
 	TOptional<FVector2D> HoverScreenPosition;
 	int32 HoveredIndex = INDEX_NONE;
 	TWeakObjectPtr<ULBLineChart> Owner;
-	TWeakObjectPtr<UGameViewportClient> TooltipViewport;
-	TSharedPtr<SLBChartTooltip> Tooltip;
+	LBCharts::FTooltipOverlay Tooltip;
+	TOptional<FLBChartHoverData> LastHoverData;
 };

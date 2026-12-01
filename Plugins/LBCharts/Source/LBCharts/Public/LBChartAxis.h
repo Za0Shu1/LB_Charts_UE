@@ -10,6 +10,7 @@ class LBCHARTS_API FValueAxis
 public:
 	/** Include zero in the input range when the chart needs a zero baseline. */
 	static FValueAxis Build(float DataMin, float DataMax, int32 DesiredIntervals);
+	static FValueAxis BuildForRange(double DataMin, double DataMax, int32 DesiredIntervals);
 
 	int32 GetTickCount() const;
 	double GetTickValue(int32 Index) const;
