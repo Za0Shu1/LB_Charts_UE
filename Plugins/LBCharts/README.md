@@ -2,6 +2,18 @@
 
 LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调用，图表内容由 Slate 绘制。折线类组件位于 UMG Palette 的 **LB Charts - Line Charts**，支持单系列折线和面积图，以及多系列堆叠折线、堆叠面积和渐变堆叠面积图。
 
+## Preview 总览
+
+在内容浏览器开启 **Show Plugin Content**，打开 `/LBCharts/WBP_Preview`。运行 `/Game/NewMap` 后，预览自动显示在视口中，可用鼠标滚轮对照 19 种配置并测试提示。普通折线卡片使用默认原生控件，其余卡片引用对应的 Widget Blueprint，可在各预设的 Designer 修改配置。
+
+| UMG Palette 原生组件 | 配置出的预设 |
+| --- | --- |
+| **LB Line Chart** | 普通折线、平滑折线、单系列面积 |
+| **LB Multi-Series Line Chart** | 堆叠折线、堆叠面积、渐变堆叠面积 |
+| **LB Bar Chart** | 基础竖柱、刻度对齐、背景轨道、堆叠柱、圆角堆叠柱、横向分组条形 |
+| **LB Line & Bar Chart** | 独立双轴折柱混合组件，系列可配置绘制类型和绑定轴 |
+| **LB Pie Chart** | 实心饼、圆角环形、环形、半环、带间隙的环形、玫瑰图 |
+
 ## 在 UMG 里查看折线图
 
 在内容浏览器开启 **Show Plugin Content** 后打开插件的 `/LBCharts/LineChart` 目录，双击示例资产，在 **Designer** 的 **Hierarchy** 里选中根组件 `LineChart`。在 **Details → Chart** 修改 **Interpolation**，可在 **Linear** 和 **Smooth** 之间切换，同一组数据会按选定模式重绘。
@@ -65,6 +77,57 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 
 多系列图默认按最近类目显示各系列的名称、色块和原始值。要换成自己的提示，给 Widget Blueprint 添加 **LB Multi Series Line Tooltip** 接口，实现 **Update Multi Series Line Tooltip**，再将它选入图表的 **Tooltip Widget Class**。接口返回类目和 `Series Values`，每项有系列索引、名称、颜色和原始值。可参考 `/LBCharts/LineChart/Stacked/WBP_StackedChartTooltip`。设为空会恢复内置提示。
 
+## 在 UMG 里配置柱状图和折柱混合
+
+在 **Palette → LB Charts - Bar Charts** 选择 **LB Bar Chart** 或 **LB Line & Bar Chart**。两者都自带默认数据。开启 **Show Plugin Content** 后，可在 `/LBCharts/BarChart` 双击下列预设，在 Designer 选中根组件 `Chart` 修改 Details。把预设加入 UMG 或用 **Create Widget → Add to Viewport** 后，可在 PIE 或独立游戏窗口交互。
+
+| 子目录 | Widget Blueprint | 配置 |
+| --- | --- | --- |
+| `Basic` | `WBP_LBBarChart` | 单系列竖柱 |
+| `Basic` | `WBP_LBBarChartTickAlign` | 开启类目刻度，刻度、标签和柱中心对齐 |
+| `Basic` | `WBP_LBBarChartBackground` | 开启背景轨道 |
+| `Stacked` | `WBP_LBStackedBarChart` | 同组堆叠，不同组及独立系列并排 |
+| `Stacked` | `WBP_LBRoundedStackedBarChart` | 正负栈的可见外端采用半圆封顶，示例包含零值和缺失项 |
+| `Horizontal` | `WBP_LBHorizontalBarChart` | 两组横向条形，首个类目位于底部 |
+| `Combo` | `WBP_LBLineBarChart` | 两组左轴柱与一条右轴折线 |
+
+示例参考 Apache ECharts。[基础柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-simple) · [刻度对齐](https://echarts.apache.org/examples/zh/editor.html?c=bar-tick-align) · [背景轨道](https://echarts.apache.org/examples/zh/editor.html?c=bar-background) · [堆叠柱](https://echarts.apache.org/examples/zh/editor.html?c=bar-stack) · [圆角堆叠柱](https://echarts.apache.org/examples/zh/editor.html?c=bar-stack-borderRadius) · [横向条形图](https://echarts.apache.org/examples/zh/editor.html?c=bar-y-category) · [折柱混合](https://echarts.apache.org/examples/zh/editor.html?c=mix-line-bar)
+
+- **Categories / Series** 共享类目按数组下标对齐。系列设置名称、颜色、数值和可选的 `Stack Group`。同组的正负贡献从零分别累加。关闭 **Has Value** 或不填写该项可留空，填零时 Tooltip 仍显示 0。
+- **Orientation / Chart Style** 柱状图可切换竖向或横向。图表样式配置柱群宽度、柱间距、圆角、轨道、类目刻度、图例和悬停。开启 **Semicircular Ends** 后，柱宽决定可见外端的半圆半径。外层数据段太短时，圆弧沿柱长压缩，以准确保留数值长度。
+- **Kind / Axis** 折柱混合的各系列可独立选 `Bar` 或 `Line`，绑定 `Left` 或 `Right` 数值轴。两轴分别生成量程和刻度，可配置不同单位。
+- **Tooltip Widget Class** 留空使用内置浮层。自定义提示沿用 **LB Multi Series Line Tooltip** 接口，可直接复用 `WBP_StackedChartTooltip`。悬停按类目返回所有可见系列的原始值。
+
+运行时可用 **Set Chart Data**、**Set Chart Style** 和 **Set Tooltip Widget Class** 更新图表，普通柱图另外提供 **Set Orientation**，折柱混合提供 **Set Axis Units**。
+
+## 在 UMG 里配置饼图
+
+在 **Palette → LB Charts - Pie Charts** 拖入 **LB Pie Chart**。数据项分别设置名称、正数权重和颜色。运行时可调用 **Set Chart Data**、**Set Chart Style** 和 **Set Tooltip Widget Class**。预设位于 `/LBCharts/PieChart`。
+
+| Widget Blueprint | 配置 |
+| --- | --- |
+| `WBP_LBPieChart` | 实心饼图，外部标签和折线引导 |
+| `WBP_LBRoundedDoughnutChart` | 带圆角和边线的环形，悬停在环中心显示名称 |
+| `WBP_LBDoughnutChart` | 环形，悬停在环中心显示名称 |
+| `WBP_LBHalfDoughnutChart` | 180° 半环，外部标签和折线引导 |
+| `WBP_LBGapDoughnutChart` | 5° 扇区间隙和圆角 |
+| `WBP_LBRoseChart` | 等角扇区按权重改变半径，图例位于底部 |
+
+示例参考 Apache ECharts。[基础饼图](https://echarts.apache.org/examples/zh/editor.html?c=pie-simple) · [圆角环形](https://echarts.apache.org/examples/zh/editor.html?c=pie-borderRadius) · [环形图](https://echarts.apache.org/examples/zh/editor.html?c=pie-doughnut) · [半环形](https://echarts.apache.org/examples/zh/editor.html?c=pie-half-donut) · [扇区间隙](https://echarts.apache.org/examples/zh/editor.html?c=pie-padAngle) · [玫瑰图](https://echarts.apache.org/examples/zh/editor.html?c=pie-roseType-simple)
+
+| Chart Style 属性 | 用途 |
+| --- | --- |
+| **Layout / Start Angle / Sweep Angle** | 按权重分配角度或使用等角度玫瑰布局。起始角从 12 点方向顺时针计算，扫角 180° 可生成半环 |
+| **Inner Radius Ratio / Outer Radius Ratio** | 内径比为 0 时画实心饼，外径比控制图形占用的可用半径 |
+| **Gap Angle / Corner Radius / Border Width / Border Color** | 独立设置扇区间隔、圆角和描边 |
+| **Label Position** | 为 `Hidden`、`Inside` 或 `Outside`。空间紧张时跳过放不下的标签 |
+| **Show Label Lines** | 控制外部标签的折线引导，关闭后仍可显示外部标签 |
+| **Legend Position / Enable Legend Toggle** | 顶部、底部或隐藏图例。可单独控制点击切换，隐藏扇区后重新计算剩余比例 |
+| **Enable Hover / Show Center Label on Hover** | 控制浮层和悬停时的环心标签。长名称按环洞大小缩放显示 |
+| **Hover Highlight Strength** | 设置悬停扇区的颜色变化和其余扇区向背景色淡出的强度。设为 0 时仍可显示提示和环心标签 |
+
+自定义饼图提示可在 Widget Blueprint 实现 **LB Pie Tooltip → Update Pie Tooltip**。回调提供名称、原始数值、颜色、索引和可见数据中的占比（0–100）。内置提示走同一视口浮层，鼠标进入环洞、间隙或离开扇区时收起提示。
+
 ## 公共坐标轴
 
 [LBChartAxis.h](Source/LBCharts/Public/LBChartAxis.h) 提供 `LBCharts` 模块的公共 C++ API。轴计算与 Slate 绘制分开，其他图表通过同一接口计算刻度、位置和鼠标命中。
@@ -91,7 +154,7 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 | 图表 | 数据和样式 | Slate 绘制方式 |
 | --- | --- | --- |
 | 折线及面积图（已实现） | 分类标签、数值、插值方式、线宽、点、网格及面积填充 | 分类和数值映射到局部坐标，绘制线段或 Hermite 曲线采样，按需填充至零值基线 |
-| 柱状图 | 分类、一个或多个系列的数值、柱宽、间距、分组或堆叠规则 | 复用直角坐标轴逻辑。计算每根柱在所属类别中的 X 区间，用 `MakeBox` 从零基线画到数值高度。堆叠时分别累加正值和负值 |
-| 饼图 | 名称、非负权重、颜色、起始角和内半径 | 按权重占比分配圆心角，离散圆弧后用 `MakeCustomVerts` 提交扇形三角网格。内半径大于零时用内外两圈顶点绘制环形 |
+| 柱状图（已实现） | 类目、系列、柱宽、间距和堆叠组 | 用分类轴安排柱群，按各数值轴映射正负栈的矩形，用 `MakeBox` 绘制 |
+| 饼图（已实现） | 名称、权重、颜色、角度、内外径和标签位置 | 离散扇区内外圆弧，用 `MakeCustomVerts` 提交三角网格 |
 | 散点图 | 数值 X 和 Y、点大小、颜色或系列 | 分别计算 X 和 Y 量程并映射到绘图区。少量点可用圆形画刷，大量点可合批为 Slate 顶点网格 |
 | 雷达图 | 维度名称及各自量程、各系列数值、描边和填充 | 以中心向外等角布轴，将数值按各维度量程归一化后映射到半径。用 `MakeLines` 绘制网格和闭合轮廓，用 `MakeCustomVerts` 绘制填充 |

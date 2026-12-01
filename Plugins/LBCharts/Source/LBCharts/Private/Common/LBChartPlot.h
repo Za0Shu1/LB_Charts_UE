@@ -15,6 +15,9 @@ struct FTickLabel
 	FVector2D Size;
 };
 
+void DrawPlotLabel(FSlateWindowElementList& Elements, int32 Layer, const FGeometry& Geometry,
+	const FTickLabel& Label, FVector2D Position, const FSlateFontInfo& Font, ESlateDrawEffect Effects, FLinearColor Color);
+
 struct FChartPlot
 {
 	FValueAxis YAxis;

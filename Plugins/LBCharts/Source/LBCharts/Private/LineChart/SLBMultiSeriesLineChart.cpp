@@ -1,5 +1,6 @@
 #include "SLBMultiSeriesLineChart.h"
 
+#include "../Common/LBChartLegend.h"
 #include "../Common/LBChartPath.h"
 #include "../Common/LBChartPlot.h"
 #include "Blueprint/UserWidget.h"
@@ -21,75 +22,12 @@ FLinearColor GetSeriesColor(const FLBLineChartSeries& Series, const FLBMultiSeri
 	return Color.CopyWithNewOpacity(1.0f);
 }
 
-struct FLegendItem
-{
-	int32 SeriesIndex;
-	FString Text;
-	FVector2D Position;
-	FVector2D Size;
-	FLinearColor Color;
-	FSlateRect HitRect;
-};
-
-struct FLegendLayout
-{
-	TArray<FLegendItem> Items;
-	double Height = 0.0;
-};
-
 FLegendLayout MakeLegend(FVector2D Size, TArrayView<const FLBLineChartSeries> Series, const FLBMultiSeriesLineChartStyle& Style,
 	const FSlateFontMeasure& Measure, const FSlateFontInfo& Font)
 {
-	FLegendLayout Result;
-	if (!Style.bShowLegend)
-	{
-		return Result;
-	}
-	constexpr double Padding = 12.0;
-	constexpr double SwatchSpace = 15.0;
-	const double RowHeight = Measure.GetMaxCharacterHeight(Font) + 6.0;
-	const double Right = Size.X - Padding;
-	double X = Padding;
-	double Y = 6.0;
-	for (int32 Index = 0; Index < Series.Num(); ++Index)
-	{
-		const FLBLineChartSeries& Item = Series[Index];
-		const FString Text = Item.Name.ToString().Replace(TEXT("\r"), TEXT(" ")).Replace(TEXT("\n"), TEXT(" "));
-		const FVector2D TextSize = Measure.Measure(FStringView(Text), Font);
-		const double ItemWidth = TextSize.X + SwatchSpace;
-		if (ItemWidth > Right - Padding)
-		{
-			continue;
-		}
-		if (X + ItemWidth > Right)
-		{
-			X = Padding;
-			Y += RowHeight;
-		}
-		if (Y + RowHeight > Size.Y / 3.0)
-		{
-			break;
-		}
-		const FSlateRect HitRect(X - 3.0, Y - 2.0, X + ItemWidth + 3.0, Y + RowHeight - 2.0);
-		Result.Items.Add({Index, Text, FVector2D(X, Y), TextSize, GetSeriesColor(Item, Style), HitRect});
-		X += ItemWidth + Padding;
-		Result.Height = Y + RowHeight;
-	}
-	return Result;
-}
-
-void DrawLegend(FSlateWindowElementList& Elements, int32 Layer, const FGeometry& Geometry, const FLegendLayout& Legend,
-	const TSet<int32>& HiddenSeries, const FSlateFontInfo& Font, ESlateDrawEffect Effects, FLinearColor Tint, FLinearColor Label)
-{
-	for (const FLegendItem& Item : Legend.Items)
-	{
-		const FLinearColor ItemTint = HiddenSeries.Contains(Item.SeriesIndex) ? Tint.CopyWithNewOpacity(Tint.A * 0.38f) : Tint;
-		DrawMarker(Elements, Layer, Geometry, FVector2f(Item.Position.X + 5.0, Item.Position.Y + Item.Size.Y * 0.5),
-			9.0f, Effects, Item.Color * ItemTint);
-		FSlateDrawElement::MakeText(Elements, Layer,
-			Geometry.ToPaintGeometry(FVector2f(Item.Size), FSlateLayoutTransform(FVector2f(Item.Position.X + 15.0, Item.Position.Y))),
-			Item.Text, Font, Effects, Label * ItemTint);
-	}
+	return MakeChartLegend(Size, Style.bShowLegend ? Series.Num() : 0, Measure, Font,
+		[&](int32 Index) -> const FText& { return Series[Index].Name; },
+		[&](int32 Index) { return GetSeriesColor(Series[Index], Style); });
 }
 
 bool HasSameHoverData(const FLBMultiSeriesLineHoverData& A, const FLBMultiSeriesLineHoverData& B)
@@ -381,6 +319,51 @@ int32 SLBMultiSeriesLineChart::OnPaint(const FPaintArgs&, const FGeometry& Geome
 
 	TArray<FAreaColumn> FillPath;
 	TArray<FVector2f> LinePath;
+	const ELBLineSeriesFill FillMode = ChartStyle.Fill;
+	TArray<FAreaGradient> Gradients;
+	if (FillMode != ELBLineSeriesFill::None)
+	{
+		Gradients.Reserve(Series.Num());
+		for (int32 Index = 0; Index < Series.Num(); ++Index)
+		{
+			const FLBLineChartSeries& Item = Series[Index];
+			const FStackedSeries& Band = Stack.Series[Index];
+			const FLinearColor Color = Item.FillColor * Tint;
+			const FLinearColor Bottom = FillMode == ELBLineSeriesFill::VerticalGradient ? Item.GradientBottomColor * Tint : Color;
+			Gradients.Add({Color, Bottom, static_cast<float>(Plot->MapY(Band.FillMax)), static_cast<float>(Plot->MapY(Band.FillMin))});
+		}
+	}
+	const auto HasFillAt = [&](const FStackedSeries& Band, int32 Sample)
+	{
+		const int32 Index = Sample / Stack.Steps;
+		const auto HasValue = [&](int32 Category) { return Band.Values.IsValidIndex(Category) && Band.Values[Category].IsSet(); };
+		return HasValue(Index) && (HasValue(Index + 1) || (Sample % Stack.Steps == 0 && HasValue(Index - 1)));
+	};
+	const auto AdjacentColor = [&](int32 SeriesIndex, int32 Sample, int32 Direction, double Boundary,
+		float BoundaryY) -> TOptional<FLinearColor>
+	{
+		if (!ChartStyle.bStackSeries)
+		{
+			return {};
+		}
+		for (int32 Index = SeriesIndex + Direction; Series.IsValidIndex(Index); Index += Direction)
+		{
+			const FStackedSeries& Candidate = Stack.Series[Index];
+			if (!Candidate.Columns.IsValidIndex(Sample) || Candidate.Columns[Sample].Upper == Candidate.Columns[Sample].Lower)
+			{
+				continue;
+			}
+			const FStackedColumn& Column = Candidate.Columns[Sample];
+			const double Edge = Direction > 0 ? Column.Lower : Column.Upper;
+			const FAreaGradient& Gradient = Gradients[Index];
+			if (Edge == Boundary && HasFillAt(Candidate, Sample) && (Gradient.TopColor.A > 0.0f || Gradient.BottomColor.A > 0.0f))
+			{
+				return Gradient.Sample(BoundaryY);
+			}
+			break;
+		}
+		return {};
+	};
 	for (int32 SeriesIndex = 0; SeriesIndex < Series.Num(); ++SeriesIndex)
 	{
 		if (HiddenSeries.Contains(SeriesIndex))
@@ -390,12 +373,8 @@ int32 SLBMultiSeriesLineChart::OnPaint(const FPaintArgs&, const FGeometry& Geome
 		const FLBLineChartSeries& Item = Series[SeriesIndex];
 		const FStackedSeries& Band = Stack.Series[SeriesIndex];
 		const FLinearColor LineColor = Item.LineColor * Tint;
-		const FLinearColor FillColor = Item.FillColor * Tint;
-		const ELBLineSeriesFill FillMode = ChartStyle.Fill;
-		const FLinearColor BottomColor = FillMode == ELBLineSeriesFill::VerticalGradient ? Item.GradientBottomColor * Tint : FillColor;
-		const FAreaGradient Fill{FillColor, BottomColor, static_cast<float>(Plot->MapY(Band.FillMax)),
-			static_cast<float>(Plot->MapY(Band.FillMin))};
-		const bool bFill = FillMode != ELBLineSeriesFill::None && (FillColor.A > 0.0f || BottomColor.A > 0.0f);
+		const FAreaGradient* Fill = Gradients.IsValidIndex(SeriesIndex) ? &Gradients[SeriesIndex] : nullptr;
+		const bool bFill = Fill && (Fill->TopColor.A > 0.0f || Fill->BottomColor.A > 0.0f);
 		for (const FIntPoint& Run : Band.Runs)
 		{
 			if (Run.X < Run.Y && (bFill || ChartStyle.bShowLine))
@@ -410,7 +389,10 @@ int32 SLBMultiSeriesLineChart::OnPaint(const FPaintArgs&, const FGeometry& Geome
 					const FVector2f Upper(X, Plot->MapY(Column.Upper));
 					if (bFill)
 					{
-						FillPath.Add({Upper, FVector2f(X, Plot->MapY(Column.Lower))});
+						const FVector2f Lower(X, Plot->MapY(Column.Lower));
+						FillPath.Add({Upper, Lower,
+							AdjacentColor(SeriesIndex, Sample, 1, Column.Upper, Upper.Y),
+							AdjacentColor(SeriesIndex, Sample, -1, Column.Lower, Lower.Y)});
 					}
 					if (ChartStyle.bShowLine)
 					{
@@ -419,7 +401,7 @@ int32 SLBMultiSeriesLineChart::OnPaint(const FPaintArgs&, const FGeometry& Geome
 				}
 				if (bFill)
 				{
-					DrawAreaStrip(Elements, Layer + 1, Geometry.GetAccumulatedRenderTransform(), FillPath, Fill, Effects);
+					DrawAreaStrip(Elements, Layer + 1, Geometry.GetAccumulatedRenderTransform(), FillPath, *Fill, Effects);
 				}
 				if (ChartStyle.bShowLine)
 				{

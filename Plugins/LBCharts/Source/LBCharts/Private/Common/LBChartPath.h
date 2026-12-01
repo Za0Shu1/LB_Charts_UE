@@ -13,6 +13,8 @@ struct FAreaColumn
 {
 	FVector2f Upper;
 	FVector2f Lower;
+	TOptional<FLinearColor> Above;
+	TOptional<FLinearColor> Below;
 };
 
 struct FAreaGradient
@@ -21,8 +23,19 @@ struct FAreaGradient
 	FLinearColor BottomColor;
 	float TopY = 0.0f;
 	float BottomY = 0.0f;
+
+	FLinearColor Sample(float Y) const;
+};
+
+struct FAreaStripEnd
+{
+	bool bSoften = false;
+	TOptional<FLinearColor> Adjacent;
+	// The part of this end that touches its neighbor, measured from Upper to Lower.
+	TOptional<FVector2f> SharedRange;
 };
 
 void DrawAreaStrip(FSlateWindowElementList& Elements, int32 Layer, const FSlateRenderTransform& Transform,
-	TArrayView<const FAreaColumn> Columns, const FAreaGradient& Fill, ESlateDrawEffect Effects);
+	TArrayView<const FAreaColumn> Columns, const FAreaGradient& Fill, ESlateDrawEffect Effects,
+	const FAreaStripEnd& StartEdge = {}, const FAreaStripEnd& EndEdge = {});
 }

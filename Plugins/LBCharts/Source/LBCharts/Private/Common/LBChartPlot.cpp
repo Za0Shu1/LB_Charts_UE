@@ -6,15 +6,12 @@
 
 namespace LBCharts
 {
-namespace
-{
 void DrawPlotLabel(FSlateWindowElementList& Elements, int32 Layer, const FGeometry& Geometry,
 	const FTickLabel& Label, FVector2D Position, const FSlateFontInfo& Font, ESlateDrawEffect Effects, FLinearColor Color)
 {
 	FSlateDrawElement::MakeText(Elements, Layer,
 		Geometry.ToPaintGeometry(FVector2f(Label.Size), FSlateLayoutTransform(FVector2f(Position))),
 		Label.Text, Font, Effects, Color);
-}
 }
 
 TOptional<FChartPlot> MakeChartPlot(FVector2D Size, double MinValue, double MaxValue,

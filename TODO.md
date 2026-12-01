@@ -25,23 +25,35 @@
 
 ### 基础竖柱
 
-- [ ] 提供[基础柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-simple)、[刻度与标签对齐](https://echarts.apache.org/examples/zh/editor.html?c=bar-tick-align)和[带背景色的柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-background)三个预设。X 轴为类目，Y 轴为数值，柱位于类目区间内。支持刻度对齐类目中心、配置柱宽比例和间距，以及为柱绘制可选的背景轨道。
-- [ ] 新拖入组件时提供可直接预览的默认数据。柱宽、间距、圆角和背景轨道放在整图样式中；系列配置维护名称、数值、颜色及堆叠分组等数据关系。
+- [x] 提供[基础柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-simple)、[刻度与标签对齐](https://echarts.apache.org/examples/zh/editor.html?c=bar-tick-align)和[带背景色的柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-background)三个预设。X 轴为类目，Y 轴为数值，柱位于类目区间内。支持刻度对齐类目中心、配置柱宽比例和间距，以及为柱绘制可选的背景轨道。
+- [x] 新拖入组件时提供可直接预览的默认数据。柱宽、间距、圆角和背景轨道放在整图样式中；系列配置维护名称、数值、颜色及堆叠分组等数据关系。
 
 ### 分组与堆叠
 
-- [ ] 提供[堆叠柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-stack)和[圆角堆叠柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-stack-borderRadius)预设。同一堆叠组逐层累计，不同堆叠组和未堆叠系列在同一类目内并排。正负值分别从零基线累计，数值轴覆盖两侧的实际范围。
-- [ ] 圆角仅绘制在每个类目中实际可见的堆叠外端，层间接缝保持平直。覆盖零值、缺失值和通过图例隐藏外层后的圆角重算。Tooltip 显示各系列原始值。
+- [x] 提供[堆叠柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-stack)和[圆角堆叠柱状图](https://echarts.apache.org/examples/zh/editor.html?c=bar-stack-borderRadius)预设。同一堆叠组逐层累计，不同堆叠组和未堆叠系列在同一类目内并排。正负值分别从零基线累计，数值轴覆盖两侧的实际范围。
+- [x] 圆角仅绘制在每个类目中实际可见的堆叠外端，层间接缝保持平直。覆盖零值、缺失值和通过图例隐藏外层后的圆角重算。Tooltip 显示各系列原始值。
 
 ### 横向条形
 
-- [ ] 通过 `Orientation` 配置提供[横向分组条形图](https://echarts.apache.org/examples/zh/editor.html?c=bar-y-category)预设。Y 轴为类目，X 轴为数值。复用柱状图的分组、堆叠和样式配置，按 Y 类目处理标签、悬停高亮和 Tooltip。
+- [x] 通过 `Orientation` 配置提供[横向分组条形图](https://echarts.apache.org/examples/zh/editor.html?c=bar-y-category)预设。Y 轴为类目，X 轴为数值。复用柱状图的分组、堆叠和样式配置，按 Y 类目处理标签、悬停高亮和 Tooltip。
 
 ### 折柱混合
 
-- [ ] 提供[折柱混合](https://echarts.apache.org/examples/zh/editor.html?c=mix-line-bar)预设。折线与柱共用一个类目 X 轴和同一绘图区，支持绑定左、右数值轴，以分别显示不同单位和量程。首版示例使用两组并排柱和一条折线，图例与 Tooltip 统一展示。
+- [x] 提供[折柱混合](https://echarts.apache.org/examples/zh/editor.html?c=mix-line-bar)预设。折线与柱共用一个类目 X 轴和同一绘图区，支持绑定左、右数值轴，以分别显示不同单位和量程。首版示例使用两组并排柱和一条折线，图例与 Tooltip 统一展示。
 
 ### 共用实现与验证
 
-- [ ] 复用现有分类轴、数值轴和 Tooltip 浮层。按实际需求提取轴布局、类目命中、图例和绘制方法，让竖柱、横柱和折柱混合共用需要的实现。柱状分组、累计和矩形计算留在柱状图模块，原有折线蓝图接口保持兼容。
-- [ ] 在 PIE 和独立游戏中验证七个预设。覆盖首尾类目、零值和缺失值、正负柱、同类目内并排与堆叠、圆角外端、横向命中、双轴映射、图例开关及默认和自定义 UMG Tooltip。
+- [x] 复用现有分类轴、数值轴和 Tooltip 浮层。按实际需求提取轴布局、类目命中、图例和绘制方法，让竖柱、横柱和折柱混合共用需要的实现。柱状分组、累计和矩形计算留在柱状图模块，原有折线蓝图接口保持兼容。
+- [x] 在 PIE 和独立游戏中验证七个预设。覆盖首尾类目、零值和缺失值、正负柱、同类目内并排与堆叠、圆角外端、横向命中、双轴映射、图例开关及默认和自定义 UMG Tooltip。
+
+## 饼图
+
+- [x] 一个组件提供实心饼、圆角环形、环形、半环、带间隙的环形和玫瑰图六个 UMG 预设。
+- [x] 分别配置标签位置、外部标签折线引导和可交互图例。支持扇区悬停及视口浮层提示。
+- [x] 在 PIE 和独立游戏中验证六个预设，覆盖环洞和扇区间隙命中、图例开关、默认提示和自定义提示数据。
+
+## 曲线与填充边缘抗锯齿
+
+- [x] 修复渐变堆叠面积图（`WBP_LBGradientStackedAreaChart`）的曲线边缘锯齿。检查外轮廓和各层共用的曲线边界，保持渐变与层间接缝连续。
+- [x] 修复实心饼、环形、半环、带间隙的环形和玫瑰图的边缘锯齿。覆盖外圆弧、环洞内缘及扇区间隙，并以圆角环形作为视觉对照。
+- [x] 在 `WBP_Preview` 的 PIE 和独立游戏中检查渲染，对比 1280×780 和 960×600 的独立窗口，检查相邻填充之间的白缝和重叠暗边。
