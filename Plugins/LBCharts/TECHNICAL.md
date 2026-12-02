@@ -68,6 +68,14 @@ Slate 的鼠标进入、移动和离开事件驱动悬停。命中时用事件�
 
 [LBChartPath.cpp](Source/LBCharts/Private/Common/LBChartPath.cpp) 在面积和扇区的三角网格内侧生成约一个屏幕像素宽的过渡带。网格外轮廓渐变至透明，堆叠面积和相邻扇区的共用边界在两侧过渡到相同的混合色和不透明度。半径不同的相邻扇区按接触区间混色，露出的部分过渡到透明。像素宽度按 Slate 绘制变换计算，组件缩放后仍可保留过渡。
 
+## 雷达图与漏斗图
+
+[LBRadarChart.cpp](Source/LBCharts/Private/RadarChart/LBRadarChart.cpp) 从 12 点方向逆时针等角布轴。每轴将数值按自己的最小值和最大值归一化为半径比例。用抗锯齿线段绘制辐射轴和多边形网格，再用公共填充网格绘制各系列的半透明多边形。悬停优先命中最近的轮廓，重叠区域取绘制顺序最靠上的系列。
+
+[LBFunnelChart.cpp](Source/LBCharts/Private/FunnelChart/LBFunnelChart.cpp) 根据可见阶段计算排序和等高布局。相邻阶段的宽度决定梯形两端，末端使用最小宽度。绘制几何也用于命中判断，梯形之外及阶段间隙不触发目标。排序保留同值阶段的输入顺序。
+
+两者复用 [SLBItemChart.cpp](Source/LBCharts/Private/Common/SLBItemChart.cpp) 组织图例、标签和视口提示。该控件用实际尺寸计算绘制和命中区域，并把几何交给公共填充网格。
+
 ## 示例工程与回归验证
 
 - 插件内容目录 `/LBCharts/LineChart` 包含普通折线、平滑折线和面积图的三个 Widget Blueprint。在内容浏览器开启 **Show Plugin Content** 即可找到。

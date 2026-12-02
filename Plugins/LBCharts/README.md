@@ -4,7 +4,7 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 
 ## Preview 总览
 
-在内容浏览器开启 **Show Plugin Content**，打开 `/LBCharts/WBP_Preview`。运行 `/Game/NewMap` 后，预览自动显示在视口中，可用鼠标滚轮对照 19 种配置并测试提示。普通折线卡片使用默认原生控件，其余卡片引用对应的 Widget Blueprint，可在各预设的 Designer 修改配置。
+在内容浏览器开启 **Show Plugin Content**，打开 `/LBCharts/WBP_Preview`。运行 `/Game/NewMap` 后，预览自动显示在视口中，可用鼠标滚轮对照 21 种配置并测试提示。普通折线卡片使用默认原生控件，其余卡片引用对应的 Widget Blueprint，可在各预设的 Designer 修改配置。
 
 | UMG Palette 原生组件 | 配置出的预设 |
 | --- | --- |
@@ -13,6 +13,8 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 | **LB Bar Chart** | 基础竖柱、刻度对齐、背景轨道、堆叠柱、圆角堆叠柱、横向分组条形 |
 | **LB Line & Bar Chart** | 独立双轴折柱混合组件，系列可配置绘制类型和绑定轴 |
 | **LB Pie Chart** | 实心饼、圆角环形、环形、半环、带间隙的环形、玫瑰图 |
+| **LB Radar Chart** | 多系列多边形雷达图 |
+| **LB Funnel Chart** | 垂直居中漏斗图 |
 
 ## 在 UMG 里查看折线图
 
@@ -128,6 +130,18 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 
 自定义饼图提示可在 Widget Blueprint 实现 **LB Pie Tooltip → Update Pie Tooltip**。回调提供名称、原始数值、颜色、索引和可见数据中的占比（0–100）。内置提示走同一视口浮层，鼠标进入环洞、间隙或离开扇区时收起提示。
 
+## 雷达图
+
+打开 `/LBCharts/RadarChart/WBP_LBRadarChart`，或从 UMG Palette 拖入 **LB Radar Chart**。在 **Indicators** 填写各维度的名称和量程，在 **Series** 配置系列名称、数据、颜色和填充透明度。每条系列的 **Values** 按维度数组的顺序填写，数值个数应等于维度数。至少需要三个维度。数值超出量程时，顶点限制在该轴的端点，悬停提示仍显示原始值。
+
+默认预设展示预算对比。AQI 使用同一组件，在 **Indicators** 配置 AQI、PM2.5、PM10、CO 等指标的各自量程，在 **Series** 填写城市或日期的数据。**Chart Style** 可配置网格层数、颜色、线宽和标记尺寸。蓝图可调用 **Set Chart Data** 和 **Set Chart Style**。参考 [基础雷达图](https://echarts.apache.org/examples/zh/editor.html?c=radar) 和 [AQI 雷达图](https://echarts.apache.org/examples/zh/editor.html?c=radar-aqi)。
+
+## 漏斗图
+
+打开 `/LBCharts/FunnelChart/WBP_LBFunnelChart`，或从 UMG Palette 拖入 **LB Funnel Chart**。在 **Stages** 配置阶段名称、数值和颜色。默认从大到小排列，可在 **Sort** 切换升序或输入顺序。**Max Value** 默认 100，设置为 0 时取当前可见最大值。**Min Width Ratio**、**Max Width Ratio** 和 **Gap** 控制梯形宽度和间隔，**Show Stage Labels** 控制内部标签。阶段数值按原始单位显示在提示中，空间足够时显示阶段名称。蓝图可调用 **Set Chart Data** 和 **Set Chart Style**。参考 [基础漏斗图](https://echarts.apache.org/examples/zh/editor.html?c=funnel)。
+
+雷达图和漏斗图均可点击图例隐藏或恢复系列。鼠标悬停显示原始数值，提示挂在游戏视口浮层。
+
 ## 公共坐标轴
 
 [LBChartAxis.h](Source/LBCharts/Public/LBChartAxis.h) 提供 `LBCharts` 模块的公共 C++ API。轴计算与 Slate 绘制分开，其他图表通过同一接口计算刻度、位置和鼠标命中。
@@ -157,4 +171,3 @@ LB Charts 是 UE 5.4 的 Runtime 插件。UMG 负责编辑、布局和蓝图调�
 | 柱状图（已实现） | 类目、系列、柱宽、间距和堆叠组 | 用分类轴安排柱群，按各数值轴映射正负栈的矩形，用 `MakeBox` 绘制 |
 | 饼图（已实现） | 名称、权重、颜色、角度、内外径和标签位置 | 离散扇区内外圆弧，用 `MakeCustomVerts` 提交三角网格 |
 | 散点图 | 数值 X 和 Y、点大小、颜色或系列 | 分别计算 X 和 Y 量程并映射到绘图区。少量点可用圆形画刷，大量点可合批为 Slate 顶点网格 |
-| 雷达图 | 维度名称及各自量程、各系列数值、描边和填充 | 以中心向外等角布轴，将数值按各维度量程归一化后映射到半径。用 `MakeLines` 绘制网格和闭合轮廓，用 `MakeCustomVerts` 绘制填充 |
